@@ -501,8 +501,8 @@ def _run_pso(label, objective, data, swarm_size, mutation_rate, top_n=1):
     CURRENT_OBJECTIVE = objective
     schedule_maker.data = data
     
-    MAX_STAGNATION = 2000
-    MAX_TIME       = 1000
+    MAX_STAGNATION = 3000
+    MAX_TIME       = 200
     MAX_GENS       = 10000
 
     print(f"\n{'='*60}")
@@ -648,10 +648,10 @@ def run_all_schedules(max_sections=None, max_rooms=None, pop_size=100, mutation_
 
 
 def quick_test():
-    return run_all_schedules(max_sections=30, pop_size=50, mutation_rate=0.2)
+    return run_all_schedules(max_sections=30, pop_size=15, mutation_rate=0.2)
 
 def medium_run():
-    return run_all_schedules(max_sections=60, pop_size=50, mutation_rate=0.1)
+    return run_all_schedules(max_sections=60, pop_size=50, mutation_rate=0.2)
 
 def full_run():
     return run_all_schedules(pop_size=100, mutation_rate=0.1)

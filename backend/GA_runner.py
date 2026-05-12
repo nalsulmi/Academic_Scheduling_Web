@@ -453,46 +453,60 @@ class ImamuData(Data):
                 all_courses_data.append((dept_name, course_obj,
                                          secs_el.findall('Section')))
 
-        # Round-robin loading: take one section from each course in turn
-        # Ensures fair representation across all courses and levels
-        round_idx = 0
-        while max_sections is None or count < max_sections:
-            added_this_round = 0
-            for dept_name, course_obj, sections in all_courses_data:
-                if max_sections and count >= max_sections:
-                    break
-                if round_idx >= len(sections):
-                    continue  # this course has no more sections
-                sec_el     = sections[round_idx]
-                sec_id     = sec_el.get('id')
+        # Gender-balanced round-robin loading:
+        # For each course, collect Male and Female sections separately,
+        # then alternate Male/Female to ensure ~50% each gender in the final 60.
+        male_sections_data   = []
+        female_sections_data = []
+        for dept_name, course_obj, sections in all_courses_data:
+            for sec_el in sections:
                 sec_gender = sec_el.get('gender', 'Male')
-                cap_el     = sec_el.find('Capacity')
-                capacity   = int(cap_el.text.strip()) if cap_el is not None else 40
+                if sec_gender == 'Male':
+                    male_sections_data.append((dept_name, course_obj, sec_el))
+                else:
+                    female_sections_data.append((dept_name, course_obj, sec_el))
 
-                # enrolled is always computed from actual student data
-                total_eligible = self._compute_enrolled(dept_name, sec_gender, course_obj.get_id())
-                num_secs       = max(1, sum(1 for s in sections if s.get('gender') == sec_gender))
-                enrolled       = max(5, (total_eligible or 20) // num_secs)
-                enrolled       = min(enrolled, capacity)
+        # Interleave Male and Female sections: M, F, M, F, ...
+        interleaved = []
+        m_idx, f_idx = 0, 0
+        while m_idx < len(male_sections_data) or f_idx < len(female_sections_data):
+            if m_idx < len(male_sections_data):
+                interleaved.append(male_sections_data[m_idx])
+                m_idx += 1
+            if f_idx < len(female_sections_data):
+                interleaved.append(female_sections_data[f_idx])
+                f_idx += 1
 
-                pool = [i for i in (male_inst if sec_gender == 'Male' else female_inst)
-                        if i._department == dept_name]
-                if not pool:
-                    pool = male_inst if sec_gender == 'Male' else female_inst
-                if not pool:
-                    pool = self._instructors
+        # Load up to max_sections from the interleaved list
+        for dept_name, course_obj, sec_el in interleaved:
+            if max_sections and count >= max_sections:
+                break
+            sec_id     = sec_el.get('id')
+            sec_gender = sec_el.get('gender', 'Male')
+            cap_el     = sec_el.find('Capacity')
+            capacity   = int(cap_el.text.strip()) if cap_el is not None else 40
 
-                self._sections.append(Section(
-                    section_id=sec_id, course=course_obj,
-                    gender=sec_gender, enrolled=enrolled,
-                    capacity=capacity, eligible_instructors=pool
-                ))
-                count += 1
-                added_this_round += 1
+            # enrolled is always computed from actual student data
+            sections   = [s for d, c, s in (male_sections_data + female_sections_data)
+                          if c.get_id() == course_obj.get_id()]
+            total_eligible = self._compute_enrolled(dept_name, sec_gender, course_obj.get_id())
+            num_secs       = max(1, sum(1 for s in sections if s.get('gender') == sec_gender))
+            enrolled       = max(5, (total_eligible or 20) // num_secs)
+            enrolled       = min(enrolled, capacity)
 
-            if added_this_round == 0:
-                break  # all courses have been exhausted
-            round_idx += 1
+            pool = [i for i in (male_inst if sec_gender == 'Male' else female_inst)
+                    if i._department == dept_name]
+            if not pool:
+                pool = male_inst if sec_gender == 'Male' else female_inst
+            if not pool:
+                pool = self._instructors
+
+            self._sections.append(Section(
+                section_id=sec_id, course=course_obj,
+                gender=sec_gender, enrolled=enrolled,
+                capacity=capacity, eligible_instructors=pool
+            ))
+            count += 1
 
         print(f"Courses : {len(self._courses)} (with prerequisites)")
         print(f"Sections: {len(self._sections)}")
@@ -533,8 +547,8 @@ def _run_ga(label, objective, data, pop_size, mutation_rate, top_n=1):
     schedule_maker.MUTATION_RATE           = mutation_rate
     schedule_maker.NUMB_OF_ELITE_SCHEDULES = max(3, pop_size // 33)
 
-    MAX_STAGNATION = 2000
-    MAX_TIME       = 1000
+    MAX_STAGNATION = 3000
+    MAX_TIME       = 200
     MAX_GENS       = 10000
 
     print(f"\n{'='*60}")
@@ -618,10 +632,10 @@ def run_all_schedules(max_sections=None, max_rooms=None, pop_size=100, mutation_
 
 
 def quick_test():
-    return run_all_schedules(max_sections=30, pop_size=50, mutation_rate=0.2)
+    return run_all_schedules(max_sections=30, pop_size=15, mutation_rate=0.2)
 
 def medium_run():
-    return run_all_schedules(max_sections=60, pop_size=10, mutation_rate=0.1)
+    return run_all_schedules(max_sections=60, pop_size=50, mutation_rate=0.2)
  
 
 def full_run():

@@ -61,6 +61,7 @@ export default function ScheduleCalendar({ slots = [], timeSlots = [] }) {
                           {slot.course_code}
                         </div>
                         <div className="event-detail">{slot.course_name}</div>
+                        <div className="event-detail" style={{ opacity: 0.75 }}>{slot.section_id}</div>
                         <div className="event-detail">{slot.room} | {slot.instructor_name}</div>
                       </div>
                     );

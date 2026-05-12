@@ -548,7 +548,7 @@ def _run_ga(label, objective, data, pop_size, mutation_rate, top_n=1):
     schedule_maker.NUMB_OF_ELITE_SCHEDULES = max(3, pop_size // 33)
 
     MAX_STAGNATION = 3000
-    MAX_TIME       = 200
+    MAX_TIME       = 1000
     MAX_GENS       = 10000
 
     print(f"\n{'='*60}")

@@ -502,7 +502,7 @@ def _run_pso(label, objective, data, swarm_size, mutation_rate, top_n=1):
     schedule_maker.data = data
     
     MAX_STAGNATION = 3000
-    MAX_TIME       = 200
+    MAX_TIME       = 1000
     MAX_GENS       = 10000
 
     print(f"\n{'='*60}")
